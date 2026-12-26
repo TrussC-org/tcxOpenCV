@@ -76,7 +76,7 @@ inline cv::Mat toCvMat(tc::VideoGrabber& grabber) {
     int h = grabber.getHeight();
 
     // VideoGrabber always outputs RGBA
-    cv::Mat rgba(h, w, CV_8UC4, grabber.getPixels());
+    cv::Mat rgba(h, w, CV_8UC4, const_cast<unsigned char*>(grabber.getPixels().getData()));
     cv::Mat bgr;
     cv::cvtColor(rgba, bgr, cv::COLOR_RGBA2BGR);
     return bgr;
