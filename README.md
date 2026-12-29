@@ -101,6 +101,16 @@ This addon provides **minimal glue**, not a full wrapper:
 - Only type conversion is wrapped in `tcx::opencv::`
 - TrussC types (Image, Color, Vec2) work seamlessly with OpenCV
 
+## Web (Emscripten)
+
+tcxOpenCV builds for Web (WebGPU) as well.
+
+- The modules listed below all work. Everything runs single-threaded, so a heavy OpenCV call on a large frame blocks that frame.
+- OpenCV is compiled with WASM SIMD (`-msimd128`), so the browser needs WASM SIMD support (current Chrome, Firefox and Safari have it).
+- The first Web build compiles OpenCV and takes about 5 minutes. Later builds reuse the compiled OpenCV.
+- Only the OpenCV code your app calls is linked. `example-basic` (GaussianBlur) adds about 0.2 MB to the gzip size of the `.wasm`; an app that uses the ArUco detector adds about 1 MB.
+- Camera input comes from `VideoGrabber` (getUserMedia): `tcx::opencv::toCvMat(grabber)` works as on desktop.
+
 ## OpenCV Modules Included
 
 - `core` - Basic structures

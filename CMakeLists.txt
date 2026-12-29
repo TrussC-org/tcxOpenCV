@@ -60,6 +60,21 @@ elseif(WIN32)
     set(WITH_MSMF ON CACHE BOOL "" FORCE)
 endif()
 
+# Emscripten (Web) options
+if(EMSCRIPTEN)
+    # OpenCV's headers turn on the WASM SIMD path for every Emscripten build,
+    # so OpenCV must be compiled with -msimd128 (flags are restored below).
+    set(_tcx_opencv_saved_c_flags "${CMAKE_C_FLAGS}")
+    set(_tcx_opencv_saved_cxx_flags "${CMAKE_CXX_FLAGS}")
+    string(APPEND CMAKE_C_FLAGS " -msimd128")
+    string(APPEND CMAKE_CXX_FLAGS " -msimd128")
+    # Without these OpenCV detects the host x86 CPU and adds SSE/AVX flags
+    set(CPU_BASELINE "" CACHE STRING "" FORCE)
+    set(CPU_DISPATCH "" CACHE STRING "" FORCE)
+    # TrussC Web builds are single-threaded
+    set(WITH_PTHREADS_PF OFF CACHE BOOL "" FORCE)
+endif()
+
 FetchContent_Declare(
     opencv
     GIT_REPOSITORY https://github.com/opencv/opencv.git
@@ -74,6 +89,21 @@ set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS ON CACHE BOOL "" FORCE)
 
 message(STATUS "tcxOpenCV: Fetching OpenCV (this may take a while on first build)...")
 FetchContent_MakeAvailable(opencv)
+
+if(EMSCRIPTEN)
+    set(CMAKE_C_FLAGS "${_tcx_opencv_saved_c_flags}")
+    set(CMAKE_CXX_FLAGS "${_tcx_opencv_saved_cxx_flags}")
+endif()
+
+# OpenCV force-caches CMAKE_CONFIGURATION_TYPES ("Debug;Release"). TrussC's
+# core setup then takes its multi-config branch on the next configure and
+# looks for CoreArtifacts-Debug.cmake, which a single-config core does not
+# have. Drop it again (single-config generators only: multi-config generators
+# need the variable).
+get_property(_tcx_opencv_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
+if(NOT _tcx_opencv_multi_config)
+    unset(CMAKE_CONFIGURATION_TYPES CACHE)
+endif()
 
 set(CMAKE_WARN_DEPRECATED ON CACHE BOOL "" FORCE)
 set(CMAKE_SUPPRESS_DEVELOPER_WARNINGS OFF CACHE BOOL "" FORCE)
